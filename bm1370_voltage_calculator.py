@@ -7,8 +7,8 @@ def calculate_voltage(frequency, valid_pairs):
     """
     if 400 <= frequency <= 1500:
         voltage_mv = 0.5829 * frequency + 716.65  # Voltage in millivolts
-        hashrate = 2.15 * frequency  # Estimated hashrate in GH/s
-        
+        hashrate = frequency * 2040 / 1000  # Estimated hashrate in GH/s
+
         # Check for critical voltage
         if voltage_mv > 1350:
             # Find the next lowest frequency with safe voltage
@@ -24,7 +24,7 @@ def calculate_voltage(frequency, valid_pairs):
         raise ValueError("Frequency must be between 400 and 1300 MHz")
 
 # Initialize list of valid frequency-voltage pairs
-frequencies = list(range(900, 1400, 5))
+frequencies = list(range(700, 800, 5))
 valid_pairs = [(freq, 0.5829 * freq + 716.65) for freq in frequencies]
 
 # Calculate for frequencies from 400 to 1300 MHz in increments of 10 MHz
