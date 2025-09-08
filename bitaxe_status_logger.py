@@ -55,12 +55,12 @@ CONFIG = {
     # Warning threshold for power consumption in watts (default: 38W).
     # Triggers orange-colored console output when power exceeds this value.
     # Helps monitor excessive power draw that may indicate inefficiency or risk.
-    "max_power_warning": 21,
+    "max_power_warning": 38,
 
     # Critical threshold for power consumption in watts (default: 44W).
     # Triggers test termination and reduces voltage/frequency if exceeded.
     # Prevents damage or instability due to excessive power consumption.
-    "max_power_critical": 25,
+    "max_power_critical": 44,
 
     # Minimum allowable frequency in MHz (default: 400 MHz).
     # Ensures the Bitaxe does not operate below this frequency to maintain stability.
@@ -91,12 +91,12 @@ CONFIG = {
     # Frequency range in MHz to test above and below the center frequency (default: 10 MHz).
     # Defines the sweep width around the initial or calculated frequency in sweep mode.
     # Ignored in monitor mode. Larger ranges test more frequencies but increase test time.
-    "range": 3,
+    "range": 10,
 
     # Frequency step size in MHz for sweeps (default: 2 MHz).
     # Determines the increment between tested frequencies within the range.
     # Ignored in monitor mode. Smaller steps increase granularity but extend test duration.
-    "step": 1,
+    "step": 2,
 
     # Number of consecutive identical hashrate readings to trigger a reboot (default: None).
     # If set, reboots the Bitaxe after detecting the specified number of identical hashrates.
@@ -310,7 +310,7 @@ def fetch_system_info(run_min_values, run_max_values, run_sum_values, run_count_
         system_info["coreVoltage"] = data.get("coreVoltage", 1250)
         system_info["coreVoltageActual"] = data.get("coreVoltageActual", 1250)
         system_info["jth"] = system_info["power"] / (system_info["hashRate"] / 1000) if system_info["hashRate"] > 0 else 0
-        
+
         for key in system_info:
             run_min_values[key] = min(run_min_values[key], system_info[key])
             run_max_values[key] = max(run_max_values[key], system_info[key])
@@ -318,9 +318,9 @@ def fetch_system_info(run_min_values, run_max_values, run_sum_values, run_count_
             global_max_values[key] = max(global_max_values[key], system_info[key])
             run_sum_values[key] += system_info[key]
             run_count_values[key] += 1
-        
+
         hashrate_readings.append(system_info["hashRate"])
-        
+
         return True
     except requests.RequestException as e:
         print(RED + f"Error fetching system info: {e}" + RESET)
@@ -335,7 +335,7 @@ def set_system_settings(frequency, core_voltage):
         response = requests.patch(f"{bitaxe_ip}/api/system", json=payload, timeout=10)
         response.raise_for_status()
         print(GREEN + f"Set frequency to {frequency} MHz, core voltage to {core_voltage} mV" + RESET)
-        
+
         time.sleep(5)
         try:
             response = requests.get(f"{bitaxe_ip}/api/system/info", timeout=10)
@@ -351,7 +351,7 @@ def set_system_settings(frequency, core_voltage):
         except requests.RequestException as e:
             print(RED + f"Could not verify settings: {e}" + RESET)
             return False
-        
+
         return True
     except requests.RequestException as e:
         print(RED + f"Error setting system settings (PATCH /api/system): {e}" + RESET)
@@ -370,7 +370,7 @@ def reboot_bitaxe():
 def log_data(frequency, core_voltage, run_number, note="", min_values=None, max_values=None, sum_values=None, count_values=None):
     global readings_filename, summaries_filename
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    
+
     if not min_values and not max_values:
         try:
             with open(readings_filename, "a") as f:
@@ -385,7 +385,7 @@ def log_data(frequency, core_voltage, run_number, note="", min_values=None, max_
         except IOError as e:
             print(RED + f"Error logging readings data: {e}" + RESET)
             return readings_filename
-    
+
     try:
         with open(summaries_filename, "a") as f:
             avg_hashrate = sum_values["hashRate"] / count_values["hashRate"] if count_values["hashRate"] > 0 else 0
@@ -422,7 +422,7 @@ def display_status(
     temp_color = RED if system_info["temp"] >= CONFIG["max_temp_critical"] else ORANGE if system_info["temp"] >= CONFIG["max_temp_warning"] else GREEN
     vrtemp_color = RED if system_info["vrTemp"] >= CONFIG["max_vrtemp_critical"] else ORANGE if system_info["vrTemp"] >= CONFIG["max_vrtemp_warning"] else GREEN
     power_color = RED if system_info["power"] >= CONFIG["max_power_critical"] else ORANGE if system_info["power"] >= CONFIG["max_power_warning"] else GREEN
-    
+
     if monitor_mode:
         print(f"{GREEN}Status [{datetime.now().strftime('%H:%M:%S')}] Monitor Mode ({reading_count}/∞){RESET}")
     else:
@@ -465,7 +465,7 @@ def display_status(
         print(f"{GREEN}Status [{datetime.now().strftime('%H:%M:%S')}] Test {run_number}/{total_tests} ({reading_count}/{total_readings}) "
               f"Test Time Remaining: {test_hours}h {test_minutes}m Voltage Time Remaining: {voltage_hours}h {voltage_minutes}m "
               f"Total Time Required: {total_hours}h {total_minutes}m All Tests Time Remaining: {all_tests_hours}h {all_tests_minutes}m{RESET}")
-    
+
     metrics = [
         ("Hashrate", "hashRate", "GH/s", GREEN),
         ("J/TH", "jth", "J/TH", GREEN),
@@ -476,7 +476,7 @@ def display_status(
     for label, key, unit, color in metrics:
         avg = sum_values[key] / count_values[key] if count_values[key] > 0 else 0
         print(f"{label}: {color}{system_info[key]:.2f}{RESET} {unit} (Min: {min_values[key]:.2f}, Max: {max_values[key]:.2f}, Avg: {avg:.2f})")
-    
+
     print(f"Frequency: {system_info['frequency']} MHz")
     print(f"Core Voltage: {system_info['coreVoltage']} mV")
     print("-" * 40)
@@ -500,13 +500,13 @@ def display_summary(csv_files):
 
     for line in summary_lines:
         print(GREEN + line + RESET)
-    
+
     try:
         with open(summaries_filename, "a") as f:
             f.write("\n" + "\n".join(summary_lines) + "\n")
     except IOError as e:
         print(RED + f"Error logging global summary to summaries file: {e}" + RESET)
-    
+
     if csv_files:
         print(GREEN + "\nCSV Files:" + RESET)
         print(f"- Readings: {csv_files[0]}")
@@ -642,7 +642,7 @@ def run_test(
                 else:
                     print(RED + f"Failed to adjust settings to {new_frequency} MHz, {new_core_voltage} mV. Continuing with current settings." + RESET)
         elif not values_file or not monitor_mode:
-            if (system_info["temp"] >= CONFIG["max_temp_critical"] or 
+            if (system_info["temp"] >= CONFIG["max_temp_critical"] or
                 system_info["vrTemp"] >= CONFIG["max_vrtemp_critical"] or
                 system_info["power"] >= CONFIG["max_power_critical"]):
                 critical_temp_reached = True

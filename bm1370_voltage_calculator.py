@@ -6,8 +6,8 @@ def calculate_voltage(frequency, valid_pairs):
     Note: Voltage model is based on data for 967–1078 MHz and extrapolated for other frequencies.
     """
     if 400 <= frequency <= 1500:
-        voltage_mv = 0.5829 * frequency + 716.65  # Voltage in millivolts
-        hashrate = frequency * 2040 / 1000  # Estimated hashrate in GH/s
+        voltage_mv = int(0.5829 * frequency + 716.65)  # Voltage in millivolts
+        hashrate = int(frequency * 2040 / 1000)  # Estimated hashrate in GH/s
 
         # Check for critical voltage
         if voltage_mv > 1350:
